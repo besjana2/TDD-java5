@@ -19,7 +19,15 @@ public class TransferService {
             Long toAccount,
             double amount) {
 
-        // TODO: Te implementohet logjika
+        if (accountService.accountExists(fromAccount)
+                && accountService.accountExists(toAccount)
+                && accountService.getBalance(fromAccount) >= amount) {
+
+            accountService.withdraw(fromAccount, amount);
+            accountService.deposit(toAccount, amount);
+
+            return "SUCCESS";
+        }
 
         return null;
     }
