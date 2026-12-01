@@ -8,6 +8,7 @@ public class TransferService {
     private static final String SOURCE_ACCOUNT_NOT_FOUND = "SOURCE_ACCOUNT_NOT_FOUND";
     private static final String DESTINATION_ACCOUNT_NOT_FOUND = "DESTINATION_ACCOUNT_NOT_FOUND";
     private static final String INSUFFICIENT_BALANCE = "INSUFFICIENT_BALANCE";
+    private static final String TRANSFER_NOTIFICATION = "Transfer completed successfully";
 
     private final AccountService accountService;
     private final NotificationService notificationService;
@@ -43,6 +44,8 @@ public class TransferService {
 
         accountService.withdraw(fromAccount, amount);
         accountService.deposit(toAccount, amount);
+
+        notificationService.sendNotification(fromAccount, TRANSFER_NOTIFICATION);
 
         return SUCCESS;
     }
