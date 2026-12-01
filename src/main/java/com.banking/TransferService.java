@@ -3,6 +3,8 @@ package com.banking;
 
 public class TransferService {
 
+    private static final String SUCCESS = "SUCCESS";
+
     private final AccountService accountService;
     private final NotificationService notificationService;
 
@@ -19,16 +21,23 @@ public class TransferService {
             Long toAccount,
             double amount) {
 
-        if (accountService.accountExists(fromAccount)
-                && accountService.accountExists(toAccount)
-                && accountService.getBalance(fromAccount) >= amount) {
-
-            accountService.withdraw(fromAccount, amount);
-            accountService.deposit(toAccount, amount);
-
-            return "SUCCESS";
+        if (!canTransfer(fromAccount, toAccount, amount)) {
+            return null;
         }
 
-        return null;
+        accountService.withdraw(fromAccount, amount);
+        accountService.deposit(toAccount, amount);
+
+        return SUCCESS;
+    }
+
+    private boolean canTransfer(
+            Long fromAccount,
+            Long toAccount,
+            double amount) {
+
+        return accountService.accountExists(fromAccount)
+                && accountService.accountExists(toAccount)
+                && accountService.getBalance(fromAccount) >= amount;
     }
 }
