@@ -38,6 +38,10 @@
     </dependencies>
 
     <build>
+        <!-- Testet ndodhen ne 'test/java' (jo ne 'src/test/java' standarde),
+             keshtu qe i tregojme Maven-it vendndodhjen e sakte. -->
+        <testSourceDirectory>test/java</testSourceDirectory>
+
         <plugins>
 
             <plugin>
