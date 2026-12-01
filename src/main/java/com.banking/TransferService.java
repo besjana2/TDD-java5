@@ -36,7 +36,7 @@ public class TransferService {
             return DESTINATION_ACCOUNT_NOT_FOUND;
         }
 
-        if (!canTransfer(fromAccount, toAccount, amount)) {
+        if (!hasSufficientBalance(fromAccount, amount)) {
             return null;
         }
 
@@ -46,13 +46,10 @@ public class TransferService {
         return SUCCESS;
     }
 
-    private boolean canTransfer(
+    private boolean hasSufficientBalance(
             Long fromAccount,
-            Long toAccount,
             double amount) {
 
-        return accountService.accountExists(fromAccount)
-                && accountService.accountExists(toAccount)
-                && accountService.getBalance(fromAccount) >= amount;
+        return accountService.getBalance(fromAccount) >= amount;
     }
 }
