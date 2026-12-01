@@ -4,6 +4,7 @@ package com.banking;
 public class TransferService {
 
     private static final String SUCCESS = "SUCCESS";
+    private static final String INVALID_AMOUNT = "INVALID_AMOUNT";
 
     private final AccountService accountService;
     private final NotificationService notificationService;
@@ -20,6 +21,10 @@ public class TransferService {
             Long fromAccount,
             Long toAccount,
             double amount) {
+
+        if (amount <= 0) {
+            return INVALID_AMOUNT;
+        }
 
         if (!canTransfer(fromAccount, toAccount, amount)) {
             return null;
