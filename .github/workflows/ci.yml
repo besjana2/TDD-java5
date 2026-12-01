@@ -1,0 +1,48 @@
+name: CI
+
+# Pipeline-i niset automatikisht në çdo push dhe në çdo pull request
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Build automatik: kompilon kodin dhe krijon JAR-in (pa teste)
+      - name: Build
+        run: mvn -B -DskipTests clean package
+
+      # Ekzekutimi automatik i të gjitha testeve (JUnit 5 + Mockito)
+      - name: Run tests
+        run: mvn -B test
+
+      # Raporti del edhe kur testet dështojnë
+      - name: Test summary
+        if: always()
+        run: |
+          echo "### Rezultati i testeve" >> "$GITHUB_STEP_SUMMARY"
+          if ls target/surefire-reports/*.txt >/dev/null 2>&1; then
+            grep -h "Tests run" target/surefire-reports/*.txt >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nuk u krijua raport testesh (build-i dështoi para testeve)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
