@@ -188,4 +188,36 @@ class TransferServiceTest {
         assertEquals("SUCCESS", result);
         verify(accountService).withdraw(SOURCE, 200.0);
     }
+
+    // ---------- Rregulli 7: njoftimi pas transferit të suksesshëm ----------
+
+    @Test
+    @DisplayName("rregulli 7: pas transferit njoftohen të dyja llogaritë")
+    void shouldNotifyBothAccountsAfterSuccessfulTransfer() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(500.0);
+
+        // Act
+        transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        verify(notificationService).sendNotification(SOURCE, "200.00 EUR u dërguan te llogaria 2.");
+        verify(notificationService).sendNotification(DESTINATION, "200.00 EUR u pranuan nga llogaria 1.");
+    }
+
+    @Test
+    @DisplayName("rregulli 7: njoftimi dërgohet vetëm pasi paratë janë depozituar")
+    void shouldNotifyOnlyAfterDeposit() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(500.0);
+
+        // Act
+        transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        InOrder inOrder = inOrder(accountService, notificationService);
+        inOrder.verify(accountService).withdraw(SOURCE, 200.0);
+        inOrder.verify(accountService).deposit(DESTINATION, 200.0);
+        inOrder.verify(notificationService, times(2)).sendNotification(anyLong(), anyString());
+    }
 }
