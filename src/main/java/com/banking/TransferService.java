@@ -1,6 +1,7 @@
 
 package com.banking;
 
+import java.util.Locale;
 import java.util.Objects;
 
 public class TransferService {
@@ -39,6 +40,11 @@ public class TransferService {
 
         accountService.withdraw(fromAccount, amount);
         accountService.deposit(toAccount, amount);
+
+        notificationService.sendNotification(fromAccount,
+                String.format(Locale.ROOT, "%.2f EUR u dërguan te llogaria %d.", amount, toAccount));
+        notificationService.sendNotification(toAccount,
+                String.format(Locale.ROOT, "%.2f EUR u pranuan nga llogaria %d.", amount, fromAccount));
         return "SUCCESS";
     }
 }
