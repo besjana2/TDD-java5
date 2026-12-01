@@ -7,6 +7,7 @@ public class TransferService {
     private static final String INVALID_AMOUNT = "INVALID_AMOUNT";
     private static final String SOURCE_ACCOUNT_NOT_FOUND = "SOURCE_ACCOUNT_NOT_FOUND";
     private static final String DESTINATION_ACCOUNT_NOT_FOUND = "DESTINATION_ACCOUNT_NOT_FOUND";
+    private static final String INSUFFICIENT_BALANCE = "INSUFFICIENT_BALANCE";
 
     private final AccountService accountService;
     private final NotificationService notificationService;
@@ -37,7 +38,7 @@ public class TransferService {
         }
 
         if (!hasSufficientBalance(fromAccount, amount)) {
-            return null;
+            return INSUFFICIENT_BALANCE;
         }
 
         accountService.withdraw(fromAccount, amount);
