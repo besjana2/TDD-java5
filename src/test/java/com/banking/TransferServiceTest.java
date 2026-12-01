@@ -220,4 +220,60 @@ class TransferServiceTest {
         inOrder.verify(accountService).deposit(DESTINATION, 200.0);
         inOrder.verify(notificationService, times(2)).sendNotification(anyLong(), anyString());
     }
+
+    // ---------- Sisteme të shpërndara: shërbimet në rrjet mund të dështojnë ----------
+
+    @Test
+    @DisplayName("nëse tërheqja dështon, depozita nuk bëhet dhe askush nuk njoftohet")
+    void shouldFailSafelyWhenWithdrawFails() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(500.0);
+        doThrow(new RuntimeException("shërbimi i llogarive nuk përgjigjet"))
+                .when(accountService).withdraw(SOURCE, 200.0);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        assertEquals(TransferResult.TRANSFER_FAILED, result);
+        verify(accountService, never()).deposit(anyLong(), anyDouble());
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    @DisplayName("nëse depozita dështon, paratë kthehen te llogaria burimore (kompensim)")
+    void shouldRefundSourceWhenDepositFails() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(500.0);
+        doThrow(new RuntimeException("llogaria destinacion nuk përgjigjet"))
+                .when(accountService).deposit(DESTINATION, 200.0);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        assertEquals(TransferResult.TRANSFER_FAILED, result);
+        InOrder inOrder = inOrder(accountService);
+        inOrder.verify(accountService).withdraw(SOURCE, 200.0);
+        inOrder.verify(accountService).deposit(DESTINATION, 200.0);
+        inOrder.verify(accountService).deposit(SOURCE, 200.0);
+        verifyNoInteractions(notificationService);
+    }
+
+    @Test
+    @DisplayName("nëse njoftimi dështon, transferi mbetet i suksesshëm")
+    void shouldStaySuccessfulWhenNotificationFails() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(500.0);
+        doThrow(new RuntimeException("shërbimi i njoftimeve nuk përgjigjet"))
+                .when(notificationService).sendNotification(eq(SOURCE), anyString());
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        assertEquals(TransferResult.SUCCESS, result);
+        verify(accountService).deposit(DESTINATION, 200.0);
+        verify(notificationService).sendNotification(eq(DESTINATION), anyString());
+    }
 }
