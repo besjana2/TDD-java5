@@ -19,8 +19,7 @@ public class TransferService {
             Long toAccount,
             double amount) {
 
-        // TODO: Te implementohet logjika
-
+        // TODO: Implement transfer requirements.
         return null;
     }
 }
