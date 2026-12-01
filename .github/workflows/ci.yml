@@ -1,0 +1,43 @@
+name: CI
+
+# Pipeline aktivizohet automatikisht ne cdo push dhe pull request.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # lejon ekzekutim manual nga GitHub Actions
+
+jobs:
+  build-and-test:
+    name: Build & Test (Maven)
+    runs-on: ubuntu-latest
+
+    steps:
+      # Merr kodin e repository-t
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Konfigurimi i Java 21 (Temurin) + cache per Maven
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Build automatik i projektit
+      - name: Build
+        run: mvn -B -ntp clean compile
+
+      # Ekzekutimi automatik i te gjitha testeve (JUnit 5 + Mockito).
+      # Deshton dhe raporton nese ndonje test ose build-i deshton.
+      - name: Run tests
+        run: mvn -B -ntp test
+
+      # Ruaj raportet e testeve edhe kur build-i deshton, per inspektim.
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
