@@ -14,6 +14,10 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class TransferServiceTest {
 
+    private static final Long SOURCE_ACCOUNT_ID = 1L;
+    private static final Long DESTINATION_ACCOUNT_ID = 2L;
+    private static final double TRANSFER_AMOUNT = 200.0;
+
     @Mock
     private AccountService accountService;
 
@@ -27,30 +31,31 @@ class TransferServiceTest {
     void shouldTransferMoneySuccessfully() {
         givenExistingAccountsWithBalance(500.0);
 
-        String result = transferService.transfer(1L, 2L, 200.0);
+        String result = transferService.transfer(
+                SOURCE_ACCOUNT_ID, DESTINATION_ACCOUNT_ID, TRANSFER_AMOUNT);
 
         assertEquals("SUCCESS", result);
-        verify(accountService).withdraw(1L, 200.0);
-        verify(accountService).deposit(2L, 200.0);
-        verify(notificationService).sendNotification(eq(2L), anyString());
+        verify(accountService).withdraw(SOURCE_ACCOUNT_ID, TRANSFER_AMOUNT);
+        verify(accountService).deposit(DESTINATION_ACCOUNT_ID, TRANSFER_AMOUNT);
+        verify(notificationService).sendNotification(eq(DESTINATION_ACCOUNT_ID), anyString());
     }
 
     @Test
     void shouldRejectAnAmountThatIsNotGreaterThanZero() {
         assertThrows(IllegalArgumentException.class,
-                () -> transferService.transfer(1L, 2L, 0.0));
+                () -> transferService.transfer(SOURCE_ACCOUNT_ID, DESTINATION_ACCOUNT_ID, 0.0));
         assertThrows(IllegalArgumentException.class,
-                () -> transferService.transfer(1L, 2L, -1.0));
+                () -> transferService.transfer(SOURCE_ACCOUNT_ID, DESTINATION_ACCOUNT_ID, -1.0));
 
         verifyNoInteractions(accountService, notificationService);
     }
 
     @Test
     void shouldRejectWhenSourceAccountDoesNotExist() {
-        when(accountService.accountExists(1L)).thenReturn(false);
+        when(accountService.accountExists(SOURCE_ACCOUNT_ID)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
-                () -> transferService.transfer(1L, 2L, 100.0));
+                () -> transferService.transfer(SOURCE_ACCOUNT_ID, DESTINATION_ACCOUNT_ID, 100.0));
 
         verify(accountService, never()).withdraw(anyLong(), anyDouble());
         verifyNoInteractions(notificationService);
@@ -58,11 +63,11 @@ class TransferServiceTest {
 
     @Test
     void shouldRejectWhenDestinationAccountDoesNotExist() {
-        when(accountService.accountExists(1L)).thenReturn(true);
-        when(accountService.accountExists(2L)).thenReturn(false);
+        when(accountService.accountExists(SOURCE_ACCOUNT_ID)).thenReturn(true);
+        when(accountService.accountExists(DESTINATION_ACCOUNT_ID)).thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
-                () -> transferService.transfer(1L, 2L, 100.0));
+                () -> transferService.transfer(SOURCE_ACCOUNT_ID, DESTINATION_ACCOUNT_ID, 100.0));
 
         verify(accountService, never()).withdraw(anyLong(), anyDouble());
         verifyNoInteractions(notificationService);
@@ -73,7 +78,7 @@ class TransferServiceTest {
         givenExistingAccountsWithBalance(99.0);
 
         assertThrows(IllegalStateException.class,
-                () -> transferService.transfer(1L, 2L, 100.0));
+                () -> transferService.transfer(SOURCE_ACCOUNT_ID, DESTINATION_ACCOUNT_ID, 100.0));
 
         verify(accountService, never()).withdraw(anyLong(), anyDouble());
         verify(accountService, never()).deposit(anyLong(), anyDouble());
@@ -81,8 +86,8 @@ class TransferServiceTest {
     }
 
     private void givenExistingAccountsWithBalance(double balance) {
-        when(accountService.accountExists(1L)).thenReturn(true);
-        when(accountService.accountExists(2L)).thenReturn(true);
-        when(accountService.getBalance(1L)).thenReturn(balance);
+        when(accountService.accountExists(SOURCE_ACCOUNT_ID)).thenReturn(true);
+        when(accountService.accountExists(DESTINATION_ACCOUNT_ID)).thenReturn(true);
+        when(accountService.getBalance(SOURCE_ACCOUNT_ID)).thenReturn(balance);
     }
 }
