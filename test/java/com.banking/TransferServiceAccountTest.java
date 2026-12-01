@@ -43,4 +43,26 @@ class TransferServiceAccountTest {
         verify(accountService, never()).deposit(anyLong(), anyDouble());
         verifyNoInteractions(notificationService);
     }
+
+    @Test
+    void shouldRejectTransferWhenDestinationAccountDoesNotExist() {
+
+        // Arrange
+        when(accountService.accountExists(1L))
+                .thenReturn(true);
+
+        when(accountService.accountExists(2L))
+                .thenReturn(false);
+
+        // Act
+        String result =
+                transferService.transfer(1L, 2L, 200.0);
+
+        // Assert
+        assertEquals("DESTINATION_ACCOUNT_NOT_FOUND", result);
+
+        verify(accountService, never()).withdraw(anyLong(), anyDouble());
+        verify(accountService, never()).deposit(anyLong(), anyDouble());
+        verifyNoInteractions(notificationService);
+    }
 }
