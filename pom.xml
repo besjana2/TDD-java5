@@ -38,6 +38,8 @@
     </dependencies>
 
     <build>
+        <testSourceDirectory>test/java</testSourceDirectory>
+
         <plugins>
 
             <plugin>
