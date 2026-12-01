@@ -9,6 +9,7 @@ public final class TransferResult {
     public static final String SOURCE_ACCOUNT_NOT_FOUND = "SOURCE_ACCOUNT_NOT_FOUND";
     public static final String DESTINATION_ACCOUNT_NOT_FOUND = "DESTINATION_ACCOUNT_NOT_FOUND";
     public static final String INSUFFICIENT_FUNDS = "INSUFFICIENT_FUNDS";
+    public static final String TRANSFER_FAILED = "TRANSFER_FAILED";
 
     private TransferResult() {
     }

@@ -32,9 +32,18 @@ public class TransferService {
             return rejection.get();
         }
 
-        accountService.withdraw(fromAccount, amount);  // rregulli 5
-        accountService.deposit(toAccount, amount);     // rregulli 6
-        notifyAccounts(fromAccount, toAccount, amount); // rregulli 7
+        try {
+            accountService.withdraw(fromAccount, amount);    // rregulli 5
+        } catch (RuntimeException e) {
+            return TransferResult.TRANSFER_FAILED;           // asgjë nuk ka lëvizur
+        }
+        try {
+            accountService.deposit(toAccount, amount);       // rregulli 6
+        } catch (RuntimeException e) {
+            accountService.deposit(fromAccount, amount);     // kompensim: paratë kthehen te burimi
+            return TransferResult.TRANSFER_FAILED;
+        }
+        notifyAccounts(fromAccount, toAccount, amount);      // rregulli 7
         return TransferResult.SUCCESS;
     }
 
@@ -59,9 +68,18 @@ public class TransferService {
     }
 
     private void notifyAccounts(Long fromAccount, Long toAccount, double amount) {
-        notificationService.sendNotification(fromAccount,
+        notifySafely(fromAccount,
                 String.format(Locale.ROOT, "%.2f EUR u dërguan te llogaria %d.", amount, toAccount));
-        notificationService.sendNotification(toAccount,
+        notifySafely(toAccount,
                 String.format(Locale.ROOT, "%.2f EUR u pranuan nga llogaria %d.", amount, fromAccount));
+    }
+
+    // Transferi është kryer tashmë; një njoftim që dështon nuk e kthen mbrapsht.
+    private void notifySafely(Long accountId, String message) {
+        try {
+            notificationService.sendNotification(accountId, message);
+        } catch (RuntimeException e) {
+            // njoftimi humbet, paratë jo
+        }
     }
 }
