@@ -1,0 +1,29 @@
+# CI: në çdo push dhe pull request ndërtohet projekti dhe ekzekutohen të gjitha testet.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build dhe testet (Java 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Merr kodin
+        uses: actions/checkout@v7
+
+      - name: Instalo Java 21 (me cache për Maven)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build dhe testet
+        run: mvn -B test
