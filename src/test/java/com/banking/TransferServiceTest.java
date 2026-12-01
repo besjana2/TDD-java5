@@ -24,6 +24,12 @@ class TransferServiceTest {
                 accountService, notificationService);
     }
 
+    private void givenAccountsWithBalance(double balance) {
+        when(accountService.accountExists(1L)).thenReturn(true);
+        when(accountService.accountExists(2L)).thenReturn(true);
+        when(accountService.getBalance(1L)).thenReturn(balance);
+    }
+
     @ParameterizedTest
     @ValueSource(doubles = {
             0.0,
@@ -70,9 +76,7 @@ class TransferServiceTest {
 
     @Test
     void refuzonKurBilanciEshteIPamjaftueshem() {
-        when(accountService.accountExists(1L)).thenReturn(true);
-        when(accountService.accountExists(2L)).thenReturn(true);
-        when(accountService.getBalance(1L)).thenReturn(50.0);
+        givenAccountsWithBalance(50.0);
 
         assertThrows(
                 IllegalStateException.class,
@@ -88,9 +92,7 @@ class TransferServiceTest {
     @ParameterizedTest
     @ValueSource(doubles = {100.0, 500.0})
     void transferonDheNjoftonNeRendinEDuhur(double balance) {
-        when(accountService.accountExists(1L)).thenReturn(true);
-        when(accountService.accountExists(2L)).thenReturn(true);
-        when(accountService.getBalance(1L)).thenReturn(balance);
+        givenAccountsWithBalance(balance);
 
         String result = transferService.transfer(1L, 2L, 100.0);
 
@@ -112,9 +114,7 @@ class TransferServiceTest {
 
     @Test
     void nukDepozitonDheNukNjoftonKurTerheqjaDeshton() {
-        when(accountService.accountExists(1L)).thenReturn(true);
-        when(accountService.accountExists(2L)).thenReturn(true);
-        when(accountService.getBalance(1L)).thenReturn(500.0);
+        givenAccountsWithBalance(500.0);
 
         RuntimeException failure =
                 new RuntimeException("Terheqja deshtoi");
@@ -133,9 +133,7 @@ class TransferServiceTest {
 
     @Test
     void nukNjoftonKurDepozitimiDeshton() {
-        when(accountService.accountExists(1L)).thenReturn(true);
-        when(accountService.accountExists(2L)).thenReturn(true);
-        when(accountService.getBalance(1L)).thenReturn(500.0);
+        givenAccountsWithBalance(500.0);
 
         RuntimeException failure =
                 new RuntimeException("Depozitimi deshtoi");
