@@ -98,7 +98,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, DESTINATION, amount);
 
         // Assert
-        assertEquals("INVALID_AMOUNT", result);
+        assertEquals(TransferResult.INVALID_AMOUNT, result);
         assertNothingWasMoved();
     }
 
@@ -112,7 +112,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, DESTINATION, 0.01);
 
         // Assert
-        assertEquals("SUCCESS", result);
+        assertEquals(TransferResult.SUCCESS, result);
     }
 
     @Test
@@ -124,7 +124,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, SOURCE, 100.0);
 
         // Assert
-        assertEquals("SAME_ACCOUNT", result);
+        assertEquals(TransferResult.SAME_ACCOUNT, result);
         assertNothingWasMoved();
     }
 
@@ -140,7 +140,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, DESTINATION, 100.0);
 
         // Assert
-        assertEquals("SOURCE_ACCOUNT_NOT_FOUND", result);
+        assertEquals(TransferResult.SOURCE_ACCOUNT_NOT_FOUND, result);
         assertNothingWasMoved();
     }
 
@@ -155,7 +155,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, DESTINATION, 100.0);
 
         // Assert
-        assertEquals("DESTINATION_ACCOUNT_NOT_FOUND", result);
+        assertEquals(TransferResult.DESTINATION_ACCOUNT_NOT_FOUND, result);
         assertNothingWasMoved();
     }
 
@@ -171,7 +171,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
 
         // Assert
-        assertEquals("INSUFFICIENT_FUNDS", result);
+        assertEquals(TransferResult.INSUFFICIENT_FUNDS, result);
         assertNothingWasMoved();
     }
 
@@ -185,7 +185,7 @@ class TransferServiceTest {
         String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
 
         // Assert
-        assertEquals("SUCCESS", result);
+        assertEquals(TransferResult.SUCCESS, result);
         verify(accountService).withdraw(SOURCE, 200.0);
     }
 

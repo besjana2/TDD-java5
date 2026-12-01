@@ -3,7 +3,12 @@ package com.banking;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
+/**
+ * Transferon para mes dy llogarive sipas 7 rregullave:
+ * 1-4 validimet, 5 tërheqja, 6 depozita, 7 njoftimi pas suksesit.
+ */
 public class TransferService {
 
     private final AccountService accountService;
@@ -22,29 +27,41 @@ public class TransferService {
             Long toAccount,
             double amount) {
 
+        Optional<String> rejection = validate(fromAccount, toAccount, amount);
+        if (rejection.isPresent()) {
+            return rejection.get();
+        }
+
+        accountService.withdraw(fromAccount, amount);  // rregulli 5
+        accountService.deposit(toAccount, amount);     // rregulli 6
+        notifyAccounts(fromAccount, toAccount, amount); // rregulli 7
+        return TransferResult.SUCCESS;
+    }
+
+    // Rregullat 1-4: kthen arsyen e refuzimit, ose bosh kur transferi lejohet.
+    private Optional<String> validate(Long fromAccount, Long toAccount, double amount) {
         if (!Double.isFinite(amount) || amount <= 0) {
-            return "INVALID_AMOUNT";
+            return Optional.of(TransferResult.INVALID_AMOUNT);
         }
         if (Objects.equals(fromAccount, toAccount)) {
-            return "SAME_ACCOUNT";
+            return Optional.of(TransferResult.SAME_ACCOUNT);
         }
         if (!accountService.accountExists(fromAccount)) {
-            return "SOURCE_ACCOUNT_NOT_FOUND";
+            return Optional.of(TransferResult.SOURCE_ACCOUNT_NOT_FOUND);
         }
         if (!accountService.accountExists(toAccount)) {
-            return "DESTINATION_ACCOUNT_NOT_FOUND";
+            return Optional.of(TransferResult.DESTINATION_ACCOUNT_NOT_FOUND);
         }
         if (accountService.getBalance(fromAccount) < amount) {
-            return "INSUFFICIENT_FUNDS";
+            return Optional.of(TransferResult.INSUFFICIENT_FUNDS);
         }
+        return Optional.empty();
+    }
 
-        accountService.withdraw(fromAccount, amount);
-        accountService.deposit(toAccount, amount);
-
+    private void notifyAccounts(Long fromAccount, Long toAccount, double amount) {
         notificationService.sendNotification(fromAccount,
                 String.format(Locale.ROOT, "%.2f EUR u dërguan te llogaria %d.", amount, toAccount));
         notificationService.sendNotification(toAccount,
                 String.format(Locale.ROOT, "%.2f EUR u pranuan nga llogaria %d.", amount, fromAccount));
-        return "SUCCESS";
     }
 }
