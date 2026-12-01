@@ -1,6 +1,8 @@
 
 package com.banking;
 
+import java.util.Objects;
+
 public class TransferService {
 
     private final AccountService accountService;
@@ -19,15 +21,24 @@ public class TransferService {
             Long toAccount,
             double amount) {
 
-        if (accountService.accountExists(fromAccount)
-                && accountService.accountExists(toAccount)
-                && accountService.getBalance(fromAccount) >= amount) {
-
-            accountService.withdraw(fromAccount, amount);
-            accountService.deposit(toAccount, amount);
-            return "SUCCESS";
+        if (!Double.isFinite(amount) || amount <= 0) {
+            return "INVALID_AMOUNT";
+        }
+        if (Objects.equals(fromAccount, toAccount)) {
+            return "SAME_ACCOUNT";
+        }
+        if (!accountService.accountExists(fromAccount)) {
+            return "SOURCE_ACCOUNT_NOT_FOUND";
+        }
+        if (!accountService.accountExists(toAccount)) {
+            return "DESTINATION_ACCOUNT_NOT_FOUND";
+        }
+        if (accountService.getBalance(fromAccount) < amount) {
+            return "INSUFFICIENT_FUNDS";
         }
 
-        return null;
+        accountService.withdraw(fromAccount, amount);
+        accountService.deposit(toAccount, amount);
+        return "SUCCESS";
     }
 }
