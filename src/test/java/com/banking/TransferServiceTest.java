@@ -4,6 +4,8 @@ package com.banking;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
@@ -33,6 +35,13 @@ class TransferServiceTest {
         when(accountService.accountExists(SOURCE)).thenReturn(true);
         when(accountService.accountExists(DESTINATION)).thenReturn(true);
         when(accountService.getBalance(SOURCE)).thenReturn(balance);
+    }
+
+    // Assert i përbashkët për çdo transfer të refuzuar: asnjë lëvizje parash, asnjë njoftim.
+    private void assertNothingWasMoved() {
+        verify(accountService, never()).withdraw(anyLong(), anyDouble());
+        verify(accountService, never()).deposit(anyLong(), anyDouble());
+        verifyNoInteractions(notificationService);
     }
 
     // ---------- Shembulli i profesoreshës (i pandryshuar) ----------
@@ -76,5 +85,107 @@ class TransferServiceTest {
         InOrder inOrder = inOrder(accountService);
         inOrder.verify(accountService).withdraw(SOURCE, 200.0);
         inOrder.verify(accountService).deposit(DESTINATION, 200.0);
+    }
+
+    // ---------- Rregulli 1: shuma duhet të jetë më e madhe se zero ----------
+
+    @ParameterizedTest(name = "rregulli 1: refuzohet shuma {0}")
+    @ValueSource(doubles = {0.0, -0.01, -100.0, Double.NaN, Double.POSITIVE_INFINITY})
+    void shouldRejectInvalidAmount(double amount) {
+        // Arrange: nuk nevojitet, shuma kontrollohet para çdo gjëje tjetër
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, amount);
+
+        // Assert
+        assertEquals("INVALID_AMOUNT", result);
+        assertNothingWasMoved();
+    }
+
+    @Test
+    @DisplayName("rregulli 1 (kufiri): shuma më e vogël pozitive, 0.01, pranohet")
+    void shouldAcceptSmallestPositiveAmount() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(500.0);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 0.01);
+
+        // Assert
+        assertEquals("SUCCESS", result);
+    }
+
+    @Test
+    @DisplayName("refuzohet transferi nga një llogari te vetja")
+    void shouldRejectTransferToSameAccount() {
+        // Arrange: nuk nevojitet
+
+        // Act
+        String result = transferService.transfer(SOURCE, SOURCE, 100.0);
+
+        // Assert
+        assertEquals("SAME_ACCOUNT", result);
+        assertNothingWasMoved();
+    }
+
+    // ---------- Rregullat 2 dhe 3: të dyja llogaritë duhet të ekzistojnë ----------
+
+    @Test
+    @DisplayName("rregulli 2: llogaria burimore duhet të ekzistojë")
+    void shouldRejectWhenSourceAccountDoesNotExist() {
+        // Arrange
+        when(accountService.accountExists(SOURCE)).thenReturn(false);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 100.0);
+
+        // Assert
+        assertEquals("SOURCE_ACCOUNT_NOT_FOUND", result);
+        assertNothingWasMoved();
+    }
+
+    @Test
+    @DisplayName("rregulli 3: llogaria destinacion duhet të ekzistojë")
+    void shouldRejectWhenDestinationAccountDoesNotExist() {
+        // Arrange
+        when(accountService.accountExists(SOURCE)).thenReturn(true);
+        when(accountService.accountExists(DESTINATION)).thenReturn(false);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 100.0);
+
+        // Assert
+        assertEquals("DESTINATION_ACCOUNT_NOT_FOUND", result);
+        assertNothingWasMoved();
+    }
+
+    // ---------- Rregulli 4: bilanci duhet të mjaftojë ----------
+
+    @Test
+    @DisplayName("rregulli 4: refuzohet kur bilanci është 0.01 më pak se shuma")
+    void shouldRejectWhenBalanceIsInsufficient() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(199.99);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        assertEquals("INSUFFICIENT_FUNDS", result);
+        assertNothingWasMoved();
+    }
+
+    @Test
+    @DisplayName("rregulli 4 (kufiri): pranohet kur bilanci është saktësisht sa shuma")
+    void shouldAcceptWhenBalanceEqualsAmount() {
+        // Arrange
+        givenAccountsExistAndSourceBalanceIs(200.0);
+
+        // Act
+        String result = transferService.transfer(SOURCE, DESTINATION, 200.0);
+
+        // Assert
+        assertEquals("SUCCESS", result);
+        verify(accountService).withdraw(SOURCE, 200.0);
     }
 }
